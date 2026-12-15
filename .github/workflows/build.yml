@@ -25,14 +25,21 @@ jobs:
   get-release:
     runs-on: ubuntu-latest
     outputs:
-      version: ${{ steps.get-release.outputs.version }}
-      upload_url: ${{ steps.get-release.outputs.upload_url }}
+      version: ${{ steps.pin.outputs.version }}
+      upload_url: ${{ steps.pin.outputs.upload_url }}
 
     steps:
-      - uses: monkeyWie/get-latest-release@v2.1
-        id: get-release
-        with:
-          myToken: ${{ github.token }}
+      # Hotfix build: pin to the published v2.0.0 release instead of the
+      # latest one (a v2.0.1 draft currently shadows it and would hijack
+      # both the version string and the upload target).
+      - name: Pin release to v2.0.0
+        id: pin
+        run: |
+          echo "version=2.0.0" >> "$GITHUB_OUTPUT"
+          upload_url=$(gh api repos/GopeedLab/gopeed/releases/tags/v2.0.0 --jq .upload_url)
+          echo "upload_url=$upload_url" >> "$GITHUB_OUTPUT"
+        env:
+          GH_TOKEN: ${{ github.token }}
 
   build-windows:
     if: ${{ github.event.inputs.platform == 'all' || github.event.inputs.platform == 'windows' }}
